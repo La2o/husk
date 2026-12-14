@@ -46,6 +46,14 @@ NOT_WORKING = {
     9: "Not working with Play without JIT: Idling to Rule the Gods plays with JIT only, and crashes without it. "
        "Use the newest build.",
 }
+# What a build says first (after any not-working or test-build line) so people can pick between looks: 3.4.15 is the last
+# build with Husk's original look, 3.4.16 merges Leviidev's newer Husk with its home screen. Both stay listed.
+BUILD_NOTES = {
+    15: "The last build with Husk's original look: tabs, no home screen. Pick it to keep that look; 3.4.16 and later open "
+        "onto Leviidev's new home screen. Both have all the fixes for Idling to Rule the Gods.",
+    16: "Leviidev's newer Husk: it opens onto a home screen with your games and apps as icons (turn it off in Settings › "
+        "Appearance › iOS Home Screen). To keep the original look, install 3.4.15 from the version list.",
+}
 WHATS_NEW_END = "<!-- end of what's new -->"
 REPORT = "Problems? github.com/La2o/husk/issues, with the game's log (its page > Technical Details > Share Log)."
 # What's new for builds whose release notes do not carry it (3.4.10), or carry what is no longer so (3.4.11 said the source
@@ -104,10 +112,11 @@ def generate(releases: list, source_url: str, base_build: str = "", everything: 
         date = r.get("published_at") or r.get("created_at") or datetime.now(timezone.utc).isoformat()
         body, broken = (r.get("body") or "").strip(), not_working(run)
         test = test_build_note(r.get("name") or "", regular) if r.get("prerelease") else ""
+        note = BUILD_NOTES.get(run, "")
         if everything:
-            description = "\n\n".join(part for part in (broken, test, body) if part)
+            description = "\n\n".join(part for part in (broken, test, note, body) if part)
         else:
-            description = broken or "\n\n".join(part for part in (test, whats_new(body, run)) if part)
+            description = broken or "\n\n".join(part for part in (test, note, whats_new(body, run)) if part)
         versions.append({
             "version": f"{base}.{run}",
             "buildVersion": f"{base_build}.{run}" if base_build else str(run),
