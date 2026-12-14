@@ -57,8 +57,12 @@ BUILD_NOTES = {
 WHATS_NEW_END = "<!-- end of what's new -->"
 REPORT = "Problems? github.com/La2o/husk/issues, with the game's log (its page > Technical Details > Share Log)."
 # What's new for builds whose release notes do not carry it (3.4.10), or carry what is no longer so (3.4.11 said the source
-# lists only builds that work). These win over the release notes.
+# lists only builds that work). These win over the release notes. 3.4.16's came in a merge commit, which the workflow
+# does not read Changelog lines from.
 WHATS_NEW_INSTEAD = {
+    16: ["Leviidev's latest Husk: the home screen, Settings that look like iOS Settings, and adding or updating an APK from "
+         "any screen.",
+         "All the fixes for Idling to Rule the Gods are kept."],
     11: ["No change to the game (same as 3.4.10)."],
     10: ["Unity 6 games, Idling to Rule the Gods among them, now play with Play without JIT too, so they start offline.",
          "With the earlier fixes: Play Games sign-in for online saves, no more crashes at start or after switching apps, "
