@@ -2207,4 +2207,43 @@ dvm_native_fn dvm_fast_path(const char *cls, const char *name, const char *sig)
     return NULL;
 }
 
+/* Gates: methods with bytecode that answer some calls themselves and run as before otherwise.
+ * Husk says Play services is installed (GooglePackages), so the libraries that only ask carry on. But it has no Maps to hand
+ * over: Maps asked for Play services' context, got null, called getClassLoader on it and the app crashed (Hardee's Kuwait).
+ * Asked from inside the Maps library, Play services is missing, as on a phone without Google: MapsInitializer returns
+ * SERVICE_MISSING, a MapView shows its "Get Google Play services" note, and the app carries on. */
+static bool called_from_maps(void)
+{
+    for (int up = 2; up <= 12; up++) {                        /* t_frames[t_depth - 1] is the gated method itself (to 8192 deep) */
+        int i = t_depth - up;
+        if (i < 0) break;
+        if (i >= 8192) continue;
+        dvm_method *m = t_frames[i];
+        if (m && m->cls && m->cls->name && !strncmp(m->cls->name, "com/google/android/gms/maps/", 28)) return true;
+    }
+    return false;
+}
+NAT(Gms_available_gate)
+{
+    (void)self; (void)a;
+    if (!called_from_maps()) return false;
+    static atomic_flag logged = ATOMIC_FLAG_INIT;
+    if (!atomic_flag_test_and_set(&logged))
+        tl_log_line("gms: Google Maps asked whether Play services is there: no (Husk has no Maps), so the app shows no map instead of crashing");
+    *ret = I(1);                                              /* ConnectionResult.SERVICE_MISSING */
+    return true;
+}
+
+dvm_native_fn dvm_gate(const char *cls, const char *name, const char *sig);
+dvm_native_fn dvm_gate(const char *cls, const char *name, const char *sig)
+{
+    if (strcmp(name, "isGooglePlayServicesAvailable")) return NULL;
+    if (strcmp(sig, "(Landroid/content/Context;)I") && strcmp(sig, "(Landroid/content/Context;I)I")) return NULL;
+    if (strncmp(cls, "com/google/android/gms/common/", 30)) return NULL;
+    const char *c = cls + 30;
+    if (!strcmp(c, "GooglePlayServicesUtilLight") || !strcmp(c, "GooglePlayServicesUtil")
+        || !strcmp(c, "GoogleApiAvailabilityLight") || !strcmp(c, "GoogleApiAvailability")) return Gms_available_gate;
+    return NULL;
+}
+
 void dvm_natives_init(void) {}

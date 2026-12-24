@@ -514,7 +514,10 @@ static bool attach(tl_jclass *jc)
                     m->insns = (const uint16_t *)(ci + 16);
                 }
                 if (m->flags & 0x100 /* native */) m->intrinsic = dvm_intrinsic(name, m->name, m->sig);
-                else { dvm_native_fn dvm_fast_path(const char *, const char *, const char *); m->intrinsic = dvm_fast_path(name, m->name, m->sig); }
+                else {
+                    dvm_native_fn dvm_fast_path(const char *, const char *, const char *), dvm_gate(const char *, const char *, const char *);
+                    m->intrinsic = dvm_fast_path(name, m->name, m->sig); m->gate = dvm_gate(name, m->name, m->sig);
+                }
             }
         }
     }
@@ -1041,6 +1044,7 @@ static bool dvm_call_inner(dvm_method *m, jobj *self, const jvalue *params, jval
 {
     ret->j = 0;
     if (m->proxy_method) { bool dvm_proxy_invoke(dvm_method *, jobj *, const jvalue *, jvalue *); return dvm_proxy_invoke(m, self, params, ret); }
+    if (m->gate && m->gate(self, params, ret)) return true;
     if (m->intrinsic) return m->intrinsic(self, params, ret);
     if (!m->insns) {
         if (m->flags & 0x100) return call_native(m, self, params, ret);

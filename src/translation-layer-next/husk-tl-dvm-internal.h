@@ -58,6 +58,7 @@ struct dvm_method {
     int vidx;                       /* vtable slot, or -1 */
     int nparams;
     dvm_native_fn intrinsic;        /* an ART-internal native, or NULL */
+    dvm_native_fn gate;             /* answers some calls itself (returns true, *ret set); returns false to let the method run */
     void *jni;                      /* a JNI native's address, once found */
     bool jni_looked;
     unsigned jni_gen;               /* tl_jni_natives_generation() when jni was looked up */
