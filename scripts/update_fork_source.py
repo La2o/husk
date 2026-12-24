@@ -96,6 +96,16 @@ def whats_new(body: str, run: int) -> str:
     return "What's new:\n" + "\n".join(f"- {l}" for l in lines) + "\n\n" + REPORT
 
 
+def notes_with_whats_new(body: str, run: int) -> str:
+    """The release notes for the test source, with WHATS_NEW_INSTEAD in place of their own What's new where there is one."""
+    lines = WHATS_NEW_INSTEAD.get(run)
+    head, sep, tail = body.partition(WHATS_NEW_END)
+    if not lines or not sep or "## What's new" not in head:
+        return body
+    before = head.split("## What's new", 1)[0]
+    return before + "## What's new\n" + "\n".join(f"- {l}" for l in lines) + "\n" + sep + tail
+
+
 def generate(releases: list, source_url: str, base_build: str = "", everything: bool = False) -> dict:
     versions, seen = [], set()
     # the newest regular build: what a test build names as the one to go back to
@@ -119,7 +129,7 @@ def generate(releases: list, source_url: str, base_build: str = "", everything: 
         test = test_build_note(r.get("name") or "", regular) if r.get("prerelease") else ""
         note = BUILD_NOTES.get(run, "")
         if everything:
-            description = "\n\n".join(part for part in (broken, test, note, body) if part)
+            description = "\n\n".join(part for part in (broken, test, note, notes_with_whats_new(body, run)) if part)
         else:
             description = broken or "\n\n".join(part for part in (test, note, whats_new(body, run)) if part)
         versions.append({
