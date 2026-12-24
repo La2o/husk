@@ -76,10 +76,19 @@ static _Atomic(husk_pgs_host_fn) g_pgs_host;
 void husk_pgs_set_host(husk_pgs_host_fn fn) { g_pgs_host = fn; }
 
 static char g_pgs_package[256], g_pgs_apk[1100];
+/* The player current_player found (below), cleared for each session */
+static pthread_mutex_t g_player_lock = PTHREAD_MUTEX_INITIALIZER;
+static bool g_player_asked, g_player_ok;
+static tl_pgs_player g_player;
 void tl_pgs_set_game(const char *package, const char *apk)
 {
     snprintf(g_pgs_package, sizeof(g_pgs_package), "%s", package ? package : "");
     snprintf(g_pgs_apk, sizeof(g_pgs_apk), "%s", apk ? apk : "");
+    /* a new session asks again: the person may have signed in since, or this is another game */
+    pthread_mutex_lock(&g_player_lock);
+    g_player_asked = g_player_ok = false;
+    memset(&g_player, 0, sizeof g_player);
+    pthread_mutex_unlock(&g_player_lock);
 }
 
 char *tl_pgs_ask(const char *op, const char *arg, const char *arg2, int flag)
@@ -109,10 +118,7 @@ bool tl_pgs_parse_player(const char *answer, tl_pgs_player *out, char *why, unsi
     return out->id[0] != 0;
 }
 
-/* The player this run is signed in as, asked once; later calls get the same answer, as from Play services' own cache. */
-static pthread_mutex_t g_player_lock = PTHREAD_MUTEX_INITIALIZER;
-static bool g_player_asked, g_player_ok;
-static tl_pgs_player g_player;
+/* The player this session is signed in as, asked once; later calls get the same answer, as from Play services' own cache. */
 static bool current_player(bool interactive, tl_pgs_player *out)
 {
     pthread_mutex_lock(&g_player_lock);

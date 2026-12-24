@@ -80,12 +80,22 @@ jobs:
           cp "$APP/Frameworks/libqemu-aarch64-softmmu.dylib" "$APP/Frameworks/libhuskps4.dylib" build/ios-arm64/lib/
           cp "$APP/Frameworks/libANGLE-shared.dylib" build/ios-arm64/sysroot/lib/
 
+      - name: On-device pairing library (cache)
+        id: rppairing
+        uses: actions/cache@v4
+        with:
+          path: build/ios-arm64/lib/libhusk_rppairing.a
+          key: rppairing-${{ runner.os }}-${{ hashFiles('src/rppairing-ios/Cargo.toml', 'src/rppairing-ios/Cargo.lock', 'src/rppairing-ios/src/**', 'scripts/build_rppairing_ios.sh') }}
+
       - name: On-device pairing library
+        if: steps.rppairing.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           rustup target add aarch64-apple-ios
           ./scripts/build_rppairing_ios.sh
-          test -f build/ios-arm64/lib/libhusk_rppairing.a
+
+      - name: Check the pairing library
+        run: test -f build/ios-arm64/lib/libhusk_rppairing.a
 
       - name: Project for the app only
         run: |

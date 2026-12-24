@@ -82,6 +82,11 @@ enum JITLess {
         let ident = Bundle.main.bundleIdentifier ?? "com.husk.app"
         let tag = cred.tag + "-s15-" + ident
         let dir = cacheDirectory.path
+        // iOS refused this certificate's signatures earlier in this run: converting and signing again would only end the same way.
+        if refused(tag) {
+            HuskLog.log("tl", "JIT-less: iOS refused this certificate earlier in this run, so nothing is converted again")
+            throw PrepareError.failed(refusedMessage)
+        }
         try await Task.detached(priority: .userInitiated) { [ident] in
             final class Box { let report: (String) -> Void; init(_ r: @escaping (String) -> Void) { report = r } }
             let box = Box(progress)
@@ -112,12 +117,45 @@ enum JITLess {
             }
             HuskLog.log("tl", "JIT-less: \(n) libraries ready in \(String(format: "%.1f", Date().timeIntervalSince(started))) s")
             try JITLess.testSigned(tag: tag, dir: dir)
+            JITLess.pruneCache(dir: dir)
         }.value
+    }
+
+    /// An update of a game leaves the old version's dylibs (their names hold a hash of the library) behind. Removes, with their .signer
+    /// files, those not used for 60 days: prepare touches the .signer of every library in use. Never the bundled ones; failures are ignored.
+    private static func pruneCache(dir: String) {
+        let fm = FileManager.default
+        let url = URL(fileURLWithPath: dir, isDirectory: true)
+        let key = URLResourceKey.contentModificationDateKey
+        guard let files = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [key]) else { return }
+        let cutoff = Date().addingTimeInterval(-60 * 24 * 3600)
+        func old(_ u: URL) -> Bool { ((try? u.resourceValues(forKeys: [key]))?.contentModificationDate ?? Date()) < cutoff }
+        var removed = 0
+        for f in files where f.pathExtension == "dylib" {
+            let signer = url.appendingPathComponent(f.lastPathComponent + ".signer")
+            let hasSigner = fm.fileExists(atPath: signer.path)
+            guard old(f), !hasSigner || old(signer) else { continue }
+            if (try? fm.removeItem(at: f)) != nil { removed += 1 }
+            if hasSigner { try? fm.removeItem(at: signer) }
+        }
+        for f in files where f.pathExtension == "signer" {
+            let dylib = url.appendingPathComponent(String(f.lastPathComponent.dropLast(".signer".count)))
+            if !fm.fileExists(atPath: dylib.path), old(f), (try? fm.removeItem(at: f)) != nil { removed += 1 }
+        }
+        if removed > 0 { HuskLog.log("tl", "JIT-less: \(removed) unused converted files removed") }
     }
 
     /// Tags whose signed libraries were tested in this run (testSigned), so the test is not repeated on every Play.
     private static var testedTags = Set<String>()
     private static let testLock = NSLock()
+    /// Tags iOS refused in this run: the same certificate would be refused again, so prepare() stops before converting anything.
+    private static var refusedTags = Set<String>()
+    private static func refused(_ tag: String) -> Bool { testLock.lock(); defer { testLock.unlock() }; return refusedTags.contains(tag) }
+    private static let refusedMessage = "iOS refused the libraries Husk signed with your certificate, so the game cannot start without JIT. "
+        + "Usually the certificate imported in Settings › Play without JIT has been revoked or replaced: SideStore and AltStore "
+        + "make a new one when they refresh, and signing in with the same Apple ID elsewhere (another phone, Sideloadly, Xcode) "
+        + "can revoke it. Import the certificate that installed Husk again, then start the game. Or turn off Play without JIT "
+        + "and use JIT."
 
     /// Whether iOS accepts what was signed with the certificate: one library signed under `tag` dlopen()ed, the smallest, preferring
     /// one every game loads anyway. The dylibs hold no initializers (Husk runs the ELF constructors itself), so dlopen only maps and
@@ -152,11 +190,8 @@ enum JITLess {
         for name in names where name.hasSuffix(".signer") && signer(name) == tag {
             try? fm.removeItem(atPath: dir + "/" + name)
         }
-        throw PrepareError.failed("iOS refused the libraries Husk signed with your certificate, so the game cannot start without JIT. "
-            + "Usually the certificate imported in Settings › Play without JIT has been revoked or replaced: SideStore and AltStore "
-            + "make a new one when they refresh, and signing in with the same Apple ID elsewhere (another phone, Sideloadly, Xcode) "
-            + "can revoke it. Import the certificate that installed Husk again, then start the game. Or turn off Play without JIT "
-            + "and use JIT.")
+        refusedTags.insert(tag)
+        throw PrepareError.failed(refusedMessage)
     }
 
     /// Before a game starts: no executable memory is made in this run (even when JIT is on, so the test is real), and libraries

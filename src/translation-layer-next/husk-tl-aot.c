@@ -4,6 +4,7 @@
 #include "husk-tl-codesign.h"
 #include "husk-tl-internal.h"
 
+#include <dirent.h>
 #include <errno.h>
 #include <mach-o/fixup-chains.h>
 #include <mach-o/loader.h>
@@ -11,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <TargetConditionals.h>
 #include <unistd.h>
 #include <zlib.h>
@@ -255,7 +257,7 @@ static int prepare_one(const char *name, const uint8_t *data, size_t len, const 
             if (ok && cert_tag) write_text(signer, cert_tag);
             if (ok) tl_log_line("aot: %s signed", name);
         }
-    }
+    } else utimes(signer, NULL);   /* in use: the app prunes by the .signer's age; the dylib, maybe loaded, is never touched */
     if (!ok) { snprintf(err, errlen, "%s: %s", name, e2); unlink(path); return -1; }
     return 1;
 }
@@ -310,6 +312,20 @@ int husk_aot_prepare(const char *const *apks, int napks, const char *cache_dir, 
                      char *err, size_t errlen)
 {
     mkdir(cache_dir, 0755);
+    /* Dylibs of another converter version are never imported again (the name holds the version): remove them. The dash keeps
+     * v1 or v110 from passing for v11. Current-version files of other hashes stay: the folder holds every game's libraries. */
+    char keep[32]; int kl = snprintf(keep, sizeof(keep), "aot-v%u-", (unsigned)TL_AOT_VERSION);
+    DIR *dd = opendir(cache_dir);
+    if (dd) {
+        struct dirent *de; int removed = 0;
+        while ((de = readdir(dd))) {
+            if (strncmp(de->d_name, "aot-v", 5) || !strncmp(de->d_name, keep, (size_t)kl)) continue;
+            char p[1200]; snprintf(p, sizeof(p), "%s/%s", cache_dir, de->d_name);
+            if (unlink(p) == 0) removed++;
+        }
+        closedir(dd);
+        if (removed) tl_log_line("aot: removed %d files left by other converter versions", removed);
+    }
     tl_zip *z = calloc((size_t)(napks > 0 ? napks : 1), sizeof(tl_zip));
     if (!z) { snprintf(err, errlen, "out of memory"); return -1; }
     /* the libraries, by name, from the first APK that has each */

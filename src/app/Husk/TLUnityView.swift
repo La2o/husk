@@ -157,7 +157,10 @@ final class TLUnityUIView: UIView, UIKeyInput {
         saveHold = UIApplication.shared.beginBackgroundTask(withName: "Husk game save") {
             MainActor.assumeIsolated { TLUnityUIView.releaseSaveHold() }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { TLUnityUIView.releaseSaveHold() } }
+        let id = saveHold
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+            MainActor.assumeIsolated { if TLUnityUIView.saveHold == id { TLUnityUIView.releaseSaveHold() } }  // not a later hold
+        }
     }
     @MainActor private static func releaseSaveHold() {
         if saveHold != .invalid { UIApplication.shared.endBackgroundTask(saveHold); saveHold = .invalid }
