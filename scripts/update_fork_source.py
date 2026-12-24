@@ -58,9 +58,9 @@ WHATS_NEW_END = "<!-- end of what's new -->"
 REPORT = "Problems? github.com/La2o/husk/issues, with the game's log (its page > Technical Details > Share Log)."
 # What's new for builds whose release notes do not carry it (3.4.10), or carry what is no longer so (3.4.11 said the source
 # lists only builds that work). These win over the release notes. 3.4.16's came in a merge commit, which the workflow
-# does not read Changelog lines from. 3.4.17's named one app; it is kept general.
+# does not read Changelog lines from. 3.4.18's named one app; it is kept general (3.4.17 never got a runner).
 WHATS_NEW_INSTEAD = {
-    17: ["General fixes."],
+    18: ["General fixes and improvements."],
     16: ["Leviidev's latest Husk: the home screen, Settings that look like iOS Settings, and adding or updating an APK from "
          "any screen.",
          "All the fixes for Idling to Rule the Gods are kept."],
