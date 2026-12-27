@@ -64,9 +64,19 @@ jobs:
 
       - name: Toolchain
         run: |
+          set -euo pipefail
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
-          command -v xcodegen || brew install xcodegen
+          # the shader compiler, which Xcode 26 and later have as a separate download and the Intel machines come without
+          xcrun metal --version 2>/dev/null || { xcodebuild -downloadComponent MetalToolchain; xcrun metal --version; }
+          # XcodeGen's own release (both architectures): on an Intel machine Homebrew took 11 minutes to install it
+          if ! command -v xcodegen; then
+            curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o "$RUNNER_TEMP/xcodegen.zip"
+            echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+            "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
+            echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Official Husk ${{ env.HUSK_RUNTIME }} runtime
         run: |
