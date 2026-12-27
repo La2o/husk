@@ -53,6 +53,12 @@ merged, only this version has them.
    then Play Games cannot sign in).
 5. Start it and use **Load Online** right away, before the game saves online by itself (every 30 minutes) over your save.
 
+### Older versions
+
+Every build stays available. To go back to one, pick it from Husk's version list in AltStore, SideStore or Feather, or
+download its `Husk.ipa` from [Releases](https://github.com/La2o/husk/releases). 3.4.18 is the last build on Husk 3.4, and a
+smaller download than the ones on Husk 3.5. Back up your saves first (the game's page › **Back Up Saves**).
+
 ### Updating the game
 
 When Idling to Rule the Gods gets a new version, open its page in Husk's Library and, under **Version**, press **Check for

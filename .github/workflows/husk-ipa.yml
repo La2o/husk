@@ -43,9 +43,10 @@ concurrency:
 
 env:
   # The official release whose native libraries and Java runtime go into the IPA: the release this branch's source is.
-  HUSK_RUNTIME: '3.4'
-  # Its build number: this fork's builds are numbered after it (149.<run>), so an installed 3.4 is always older.
-  HUSK_RUNTIME_BUILD: '149'
+  HUSK_RUNTIME: '3.5'
+  # Its build number: this fork's builds are numbered after it (150.<run>), so an installed 3.5 is always older.
+  # A new pair here goes into BASE_BUILDS in scripts/update_fork_source.py too, so older builds keep their own number.
+  HUSK_RUNTIME_BUILD: '150'
   # The branch whose builds are the regular ones; any other branch's are marked as tests.
   MAIN_LINE: main
 

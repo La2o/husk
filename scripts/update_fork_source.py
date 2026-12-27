@@ -23,6 +23,9 @@ SOURCE_ID = "com.la2o.husk"
 ICON = f"https://raw.githubusercontent.com/{REPO}/refs/heads/main/src/app/Husk/Assets.xcassets/AppIcon.appiconset/Icon-Default.png"
 IPA = "Husk.ipa"
 TAG = re.compile(r"fork-(\d+(?:\.\d+)*)-(\d+)")
+# The official build each Husk version is: a build of the fork carries <that>.<run> in its Info.plist, and the source has to
+# name the same number, also for the older builds once the fork moves to a newer Husk. BASE_BUILD is for one not listed here.
+BASE_BUILDS = {"3.4": "149", "3.5": "150"}
 DESCRIPTION = (
     "Husk runs Android games on iPhone. This version, based on Husk by Leviidev (github.com/Leviidev/Husk), adds what "
     "Idling to Rule the Gods needs: Google Play Games sign-in with your own Google account, so its online save is the same "
@@ -47,12 +50,14 @@ NOT_WORKING = {
        "Use the newest build.",
 }
 # What a build says first (after any not-working or test-build line) so people can pick between looks: 3.4.15 is the last
-# build with Husk's original look, 3.4.16 merges Leviidev's newer Husk with its home screen. Both stay listed.
+# build with Husk's original look, 3.4.16 merges Leviidev's newer Husk with its home screen, 3.4.18 is the last on Husk 3.4.
+# All stay listed.
 BUILD_NOTES = {
-    15: "The last build with Husk's original look: tabs, no home screen. Pick it to keep that look; 3.4.16 and later open "
-        "onto Leviidev's new home screen. Both have all the fixes for Idling to Rule the Gods.",
+    15: "The last build with Husk's original look only: tabs, no home screen. 3.4.16 and 3.4.18 open onto Leviidev's home "
+        "screen; the builds on Husk 3.5 open on the tabs again. All of them have the fixes for Idling to Rule the Gods.",
     16: "Leviidev's newer Husk: it opens onto a home screen with your games and apps as icons (turn it off in Settings › "
         "Appearance › iOS Home Screen). To keep the original look, install 3.4.15 from the version list.",
+    18: "The last build on Husk 3.4, and a smaller download than the ones on Husk 3.5. Pick it if a newer build gives you trouble.",
 }
 WHATS_NEW_END = "<!-- end of what's new -->"
 REPORT = "Problems? github.com/La2o/husk/issues, with the game's log (its page > Technical Details > Share Log)."
@@ -127,6 +132,7 @@ def generate(releases: list, source_url: str, base_build: str = "", everything: 
         date = r.get("published_at") or r.get("created_at") or datetime.now(timezone.utc).isoformat()
         body, broken = (r.get("body") or "").strip(), not_working(run)
         test = test_build_note(r.get("name") or "", regular) if r.get("prerelease") else ""
+        number = BASE_BUILDS.get(base, base_build)
         note = BUILD_NOTES.get(run, "")
         if everything:
             description = "\n\n".join(part for part in (broken, test, note, notes_with_whats_new(body, run)) if part)
@@ -134,7 +140,7 @@ def generate(releases: list, source_url: str, base_build: str = "", everything: 
             description = broken or "\n\n".join(part for part in (test, note, whats_new(body, run)) if part)
         versions.append({
             "version": f"{base}.{run}",
-            "buildVersion": f"{base_build}.{run}" if base_build else str(run),
+            "buildVersion": f"{number}.{run}" if number else str(run),
             "run": run,
             "date": date,
             "localizedDescription": description[:4000],

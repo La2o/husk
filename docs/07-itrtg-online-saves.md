@@ -1,6 +1,6 @@
 # Idling to Rule the Gods and its online saves (this fork)
 
-This fork is Husk 3.4 (Leviidev/Husk, build 149) with two changes on top, made so that Idling to Rule the Gods
+This fork is Husk 3.5 (Leviidev/Husk, build 150) with two changes on top, made so that Idling to Rule the Gods
 (`de.shugasu.itrtg`, Unity 6) plays on an iPhone with its online saves:
 
 1. **Google Play Games signs in with your own Google account.** The game's Save Online / Load Online then use the same player
@@ -18,7 +18,8 @@ This fork is Husk 3.4 (Leviidev/Husk, build 149) with two changes on top, made s
    libraries into signed dylibs, so the game needs no JIT and no Wi-Fi to start. Unity 6 died a moment after it started
    ("CODESIGNING Invalid Page" in iOS's crash report): Husk sent the code's reads of read-only data (Unity's relative C++
    vtables) to a writable copy, so a method's address landed in the copy, where there is no code. Read-only data is now read
-   where it is, as relocations already did; converted libraries are made again once (version 11).
+   where it is, as relocations already did; converted libraries are made again once (version 11; version 12
+   with Husk 3.5, which also copies the metadata C++ exceptions need).
 4. **Switching apps.** When you leave Husk, a Unity game now goes through what a phone does: it loses the window's focus, is
    paused and is stopped; coming back, it is restarted, started and resumed, and gets the focus back. Husk used to pause and
    resume it only, and Unity tells a game about the focus and the stop too (OnApplicationFocus, and the pause of a player
@@ -35,9 +36,9 @@ It lists every build, newest first. A build from 3.4.10 on (the first that plays
 "What's new"; an older one says that it does not work, and why; a test build of a branch other than `main` says first that
 it is one, and names the newest regular build to go back to. So the newest build a store offers can be a test build. Every
 push that changes the app builds a new IPA (`.github/workflows/husk-ipa.yml`), published as a release tagged
-`fork-3.4-<run>`:
+`fork-3.5-<run>` (`fork-3.4-<run>` up to 3.4.18):
 
-- **Its version is 3.4.<run>** (build 149.<run>), so it is always newer than the Husk 3.4 it replaces, and newer than the
+- **Its version is 3.5.<run>** (build 150.<run>), so it is always newer than the Husk 3.5 it replaces, and newer than the
   build before it.
 - **Its What's new** comes from the `Changelog:` lines of the commits since the build before (plain text, for players). The
   GitHub release also names the branch, the commit and every commit since the build before.
