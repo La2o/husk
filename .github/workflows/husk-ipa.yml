@@ -52,9 +52,10 @@ env:
 
 jobs:
   build:
-    # Xcode 26.6 and the iOS 26.5 SDK, as the official 3.5 was built with (its Info.plist's DTXcode). The xcode-27 machines
-    # this used before were often all taken: 3.5.19 waited for one seven times and was never built.
-    runs-on: macos-26
+    # Xcode 26.6 and the iOS 26.5 SDK, as the official 3.5 was built with (its Info.plist's DTXcode). An Intel machine, which
+    # makes the same arm64 app: GitHub was short of Apple silicon ones on 2026-12-27 and never gave runs 19 (xcode-27) and
+    # 20 (macos-26) any. macos-26 is the same setup on Apple silicon.
+    runs-on: macos-26-intel
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
