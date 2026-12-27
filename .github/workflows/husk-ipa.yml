@@ -52,7 +52,9 @@ env:
 
 jobs:
   build:
-    runs-on: xcode-27
+    # Xcode 26.6 and the iOS 26.5 SDK, as the official 3.5 was built with (its Info.plist's DTXcode). The xcode-27 machines
+    # this used before were often all taken: 3.5.19 waited for one seven times and was never built.
+    runs-on: macos-26
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -86,7 +88,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/ios-arm64/lib/libhusk_rppairing.a
-          key: rppairing-${{ runner.os }}-${{ hashFiles('src/rppairing-ios/Cargo.toml', 'src/rppairing-ios/Cargo.lock', 'src/rppairing-ios/src/**', 'scripts/build_rppairing_ios.sh') }}
+          key: rppairing-macos-26-${{ hashFiles('src/rppairing-ios/Cargo.toml', 'src/rppairing-ios/Cargo.lock', 'src/rppairing-ios/src/**', 'scripts/build_rppairing_ios.sh') }}
 
       - name: On-device pairing library
         if: steps.rppairing.outputs.cache-hit != 'true'
