@@ -24,8 +24,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # As in husk-ipa.yml: the build number of the official release the fork's builds are numbered after (150.<run>).
-  HUSK_RUNTIME_BUILD: '150'
+  # As in husk-ipa.yml: the build number of the official release the fork's builds are numbered after (151.<run>).
+  HUSK_RUNTIME_BUILD: '151'
 
 jobs:
   source:

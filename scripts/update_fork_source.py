@@ -25,7 +25,7 @@ IPA = "Husk.ipa"
 TAG = re.compile(r"fork-(\d+(?:\.\d+)*)-(\d+)")
 # The official build each Husk version is: a build of the fork carries <that>.<run> in its Info.plist, and the source has to
 # name the same number, also for the older builds once the fork moves to a newer Husk. BASE_BUILD is for one not listed here.
-BASE_BUILDS = {"3.4": "149", "3.5": "150"}
+BASE_BUILDS = {"3.4": "149", "3.5": "150", "3.5.1": "151"}
 DESCRIPTION = (
     "Husk runs Android games on iPhone. This version, based on Husk by Leviidev (github.com/Leviidev/Husk), adds what "
     "Idling to Rule the Gods needs: Google Play Games sign-in with your own Google account, so its online save is the same "
@@ -76,6 +76,11 @@ WHATS_NEW_INSTEAD = {
 }
 
 
+def version_of(base: str, run: int) -> str:
+    """A build's version: 3.5.<run> on Husk 3.5 and on 3.5.1, whose 3.5.1.<run> would count as older than 3.5.22."""
+    return ".".join(base.split(".")[:2] + [str(run)])
+
+
 def not_working(run: int) -> str:
     """What is wrong with a build from before the first working one; empty for the others."""
     return "" if run >= FIRST_WORKING_RUN else NOT_WORKING.get(run, NOT_WORKING_EARLY)
@@ -114,7 +119,7 @@ def notes_with_whats_new(body: str, run: int) -> str:
 def generate(releases: list, source_url: str, base_build: str = "", everything: bool = False) -> dict:
     versions, seen = [], set()
     # the newest regular build: what a test build names as the one to go back to
-    regular = max(((int(m.group(2)), f"{m.group(1)}.{m.group(2)}") for r in releases
+    regular = max(((int(m.group(2)), version_of(m.group(1), int(m.group(2)))) for r in releases
                    if not r.get("draft") and not r.get("prerelease") and (m := TAG.fullmatch(r.get("tag_name", "")))),
                   default=(0, ""))[1]
     for r in releases:
@@ -139,7 +144,7 @@ def generate(releases: list, source_url: str, base_build: str = "", everything: 
         else:
             description = broken or "\n\n".join(part for part in (test, note, whats_new(body, run)) if part)
         versions.append({
-            "version": f"{base}.{run}",
+            "version": version_of(base, run),
             "buildVersion": f"{number}.{run}" if number else str(run),
             "run": run,
             "date": date,

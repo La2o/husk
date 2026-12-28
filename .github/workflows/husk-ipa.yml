@@ -43,10 +43,10 @@ concurrency:
 
 env:
   # The official release whose native libraries and Java runtime go into the IPA: the release this branch's source is.
-  HUSK_RUNTIME: '3.5'
-  # Its build number: this fork's builds are numbered after it (150.<run>), so an installed 3.5 is always older.
+  HUSK_RUNTIME: '3.5.1'
+  # Its build number: this fork's builds are numbered after it (151.<run>), so an installed 3.5.1 is always older.
   # A new pair here goes into BASE_BUILDS in scripts/update_fork_source.py too, so older builds keep their own number.
-  HUSK_RUNTIME_BUILD: '150'
+  HUSK_RUNTIME_BUILD: '151'
   # The branch whose builds are the regular ones; any other branch's are marked as tests.
   MAIN_LINE: main
 
@@ -156,7 +156,8 @@ jobs:
             cp -R "$ext" "$APP/PlugIns/"
           done
           RUN="$GITHUB_RUN_NUMBER"
-          VERSION="$HUSK_RUNTIME.$RUN"
+          # 3.5.<run> on 3.5.1 too: 3.5.1.<run> would count as older than 3.5.22 (as version_of in update_fork_source.py)
+          VERSION="$(echo "$HUSK_RUNTIME" | cut -d. -f1,2).$RUN"
           plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Info.plist"
           plutil -replace CFBundleVersion -string "$HUSK_RUNTIME_BUILD.$RUN" "$APP/Info.plist"
           plutil -replace HuskBuildCommit -string "$(git rev-parse --short HEAD)" "$APP/Info.plist"
