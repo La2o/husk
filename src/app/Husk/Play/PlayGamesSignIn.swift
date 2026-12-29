@@ -28,7 +28,7 @@ enum PlayGamesSignIn {
         case noAccount, anonymousAccount, noCertificate(String), google(String), noProfile, network(String)
         var errorDescription: String? {
             switch self {
-            case .noAccount: return "No Google account is signed in to Husk. Sign in with Google in the Store tab for Play Games and the game's online saves."
+            case .noAccount: return "No Google account is signed in to Husk. Sign in with Google in the Store tab (or on the game's page) for Play Games and the game's online saves."
             case .anonymousAccount: return "The Store is using Aurora's anonymous account, which has no Play Games player. Sign in with your own Google account."
             case .noCertificate(let why): return "Husk could not read the game's signing certificate (\(why)), which Google needs to know the game."
             case .google(let why): return "Google did not sign the game in: \(why)"
@@ -84,12 +84,47 @@ enum PlayGamesSignIn {
         }
     }
 
-    /// The player this account last signed in as in this game, on this iPhone (for a start offline or while Google is slow).
+    /// Whether the Store is signed in with a person's own Google account (not Aurora's anonymous one).
+    static var hasGoogleAccount: Bool {
+        guard let s = account() else { return false }
+        return !s.isAnonymous && !s.aasToken.isEmpty
+    }
+
+    /// The player this account last signed in as in this game, on this iPhone (for a start offline or while Google is slow, and
+    /// for the game's page).
     static func lastPlayer(package: String?) -> Player? {
         guard let s = account(), let package,
               let data = UserDefaults.standard.data(forKey: cacheKey(s, package)) else { return nil }
         return try? JSONDecoder().decode(Player.self, from: data)
     }
+
+    /// Why this account's last sign-in for this game failed, if it did (cleared by one that works).
+    static func lastFailure(package: String?) -> String? {
+        guard let s = account(), let package else { return nil }
+        return UserDefaults.standard.string(forKey: failureKey(s, package))
+    }
+
+    /// What to send when the game's online save does not find its player: the account, the game and the certificate digest
+    /// Google was asked with, and the last answer. No tokens.
+    static func details(_ app: TLApp) -> String {
+        let s = account()
+        let digest: String
+        switch certificateDigest(apk: app.apks.first) { case .success(let d): digest = d; case .failure(let e): digest = e.errorDescription ?? "?" }
+        let player = lastPlayer(package: app.packageName)
+        let info = Bundle.main.infoDictionary
+        return [
+            "Husk \(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"), \(info?["HuskBuildCommit"] as? String ?? "?"))",
+            "Game: \(app.label) \(app.packageName ?? "?")",
+            "APK certificate SHA-1: \(digest)",
+            "Google account: \(s.map { $0.isAnonymous ? "Aurora guest (cannot sign in to Play Games)" : $0.email } ?? "none")",
+            "Play Games player: \(player.map { "\($0.name) (\($0.id))" } ?? "none yet")",
+            "Last sign-in error: \(lastFailure(package: app.packageName) ?? "none")",
+        ].joined(separator: "\n")
+    }
+
+    /// Games known to keep their progress on their own server under the Play Games player: playing them signed out starts over.
+    static let onlineSaveGames: Set<String> = ["de.shugasu.itrtg"]
+    static func savesOnline(_ app: TLApp) -> Bool { app.packageName.map(onlineSaveGames.contains) ?? false }
 
     /// Whether the game's manifest declares Google Play Games: the `com.google.android.gms.games.APP_ID` meta-data the Play
     /// Games SDK requires of a game. Read from the base APK once per run of Husk.
@@ -113,6 +148,22 @@ enum PlayGamesSignIn {
         state.declares[file] = declares
         state.lock.unlock()
         return declares
+    }
+
+    /// Whether to offer the Google sign-in before this game starts. There is no Google account yet, and either the game is
+    /// known to save online, or it declares Play Games and the person has not chosen to play it without signing in.
+    static func offersSignIn(_ app: TLApp) -> Bool {
+        guard !hasGoogleAccount else { return false }
+        if savesOnline(app) { return true }
+        guard let pkg = app.packageName, declaresPlayGames(app) else { return false }
+        return !UserDefaults.standard.bool(forKey: "husk.pgs.declined.\(pkg)")
+    }
+
+    /// The person chose to play without signing in. A game that only declares Play Games is not asked about again; one known
+    /// to save online is asked on every run of Husk.
+    static func declinedSignIn(_ app: TLApp) {
+        guard let pkg = app.packageName, !savesOnline(app) else { return }
+        UserDefaults.standard.set(true, forKey: "husk.pgs.declined.\(pkg)")
     }
 
     // MARK: answers

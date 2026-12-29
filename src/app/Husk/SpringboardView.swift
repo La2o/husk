@@ -962,6 +962,7 @@ private struct SpringboardGameLaunch: View {
     @State private var preparing: String?
     @State private var failure: String?
     @State private var confirmQuit = false
+    @State private var offeringSignIn = false
 
     var body: some View {
         ZStack {
@@ -986,6 +987,8 @@ private struct SpringboardGameLaunch: View {
         } message: {
             Text(failure ?? "")
         }
+        .modifier(PlayGamesOffer(app: app, isPresented: $offeringSignIn, play: play,
+                                 cancelled: { SpringboardState.shared.surface = nil }))
         .confirmationDialog("Close Husk?", isPresented: $confirmQuit, titleVisibility: .visible) {
             Button("Close Husk", role: .destructive) {
                 guard let app else { return }
@@ -1003,7 +1006,7 @@ private struct SpringboardGameLaunch: View {
 
     /// The launch a page would run, with the page left out: the app's own session
     /// conflict, JIT-less preparation, Geode and the window preference all come from
-    /// the one shared sequence.
+    /// the one shared sequence. The Play Games sign-in is offered first, as on the page.
     private func begin() {
         guard !started else { return }
         started = true
@@ -1020,6 +1023,11 @@ private struct SpringboardGameLaunch: View {
             confirmQuit = true
             return
         }
+        if PlayGamesOffer.isDue(app) { offeringSignIn = true } else { play() }
+    }
+
+    private func play() {
+        guard let app else { return }
         TLAppStartup.play(app,
                           progress: { preparing = $0 },
                           fail: { preparing = nil; failure = $0 },

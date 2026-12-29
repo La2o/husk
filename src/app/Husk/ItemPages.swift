@@ -209,6 +209,8 @@ struct GamePage: View {
     @State private var preparing: String?
     @State private var prepareFailed: String?
     @State private var confirmQuit = false
+    /// Sign in with Google first, for a game that may save online with Play Games
+    @State private var offeringSignIn = false
 
     private var runs: Bool { app.report?.canRun == true }
 
@@ -299,6 +301,8 @@ struct GamePage: View {
                     else if loadedNow { Text("\(app.label) has been started in this run of Husk. Close Husk and open it again to restore saves.") }
                     else { Text("A backup is a .zip of everything \(app.label) has saved in Husk, to keep in Files or move to another device.") }
                 }
+
+                if PlayGamesSignIn.savesOnline(app) || PlayGamesSignIn.declaresPlayGames(app) { OnlineSavesSection(app: app) }
             }
 
             Section("About") {
@@ -348,6 +352,7 @@ struct GamePage: View {
         } message: {
             Text(prepareFailed ?? "")
         }
+        .modifier(PlayGamesOffer(app: app, isPresented: $offeringSignIn, play: play))
         .confirmationDialog("Close Husk?", isPresented: $confirmQuit, titleVisibility: .visible) {
             Button("Close Husk") {
                 Router.shared.switchTo(app.id)
@@ -370,6 +375,7 @@ struct GamePage: View {
 
     /// Play: the same sequence a home-screen icon runs, so both doors prepare alike.
     private func play() {
+        if PlayGamesOffer.isDue(app) { offeringSignIn = true; return }
         guard preparing == nil else { return }
         TLAppStartup.play(app,
                           progress: { preparing = $0 },
